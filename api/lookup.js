@@ -11,16 +11,27 @@ const BRAND = {
   notice: "Provided for educational and research purposes only. Not for illegal use."
 };
 
+const PRETTY = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Content-Encoding": "identity",
+  "Cache-Control": "no-store",
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Methods": "GET,OPTIONS",
+  "Access-Control-Allow-Headers": "Content-Type,Authorization"
+};
+
+function send(res, status, obj) {
+  for (const [k, v] of Object.entries(PRETTY)) res.setHeader(k, v);
+  res.status(status).send(JSON.stringify(obj, null, 2));
+}
+
 export default async function handler(req, res) {
-  res.setHeader("Access-Control-Allow-Origin", "*");
-  res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS");
-  res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
   if (req.method === "OPTIONS") return res.status(204).end();
 
   const { tool = "veh2num", key = "Demo", q } = req.query || {};
 
   if (!q) {
-    return res.status(400).json({
+    return send(res, 400, {
       success: false,
       ...BRAND,
       error: "missing query param: q",
@@ -31,12 +42,9 @@ export default async function handler(req, res) {
   const started = Date.now();
 
   try {
-    const upstreamUrl = `${UPSTREAM}?tool=${encodeURIComponent(tool)}&key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}`;
-    const r = await fetch(upstreamUrl, {
-      headers: {
-        "User-Agent": "SeongXVehicleOsint/1.0",
-        "Accept": "application/json"
-      }
+    const url = `${UPSTREAM}?tool=${encodeURIComponent(tool)}&key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}`;
+    const r = await fetch(url, {
+      headers: { "User-Agent": "SeongXVehicleOsint/1.0", "Accept": "application/json" }
     });
 
     const text = await r.text();
@@ -44,11 +52,10 @@ export default async function handler(req, res) {
     try { data = JSON.parse(text); }
     catch { data = { raw: text }; }
 
-    // rewrap with your branding, drop Altaf's developer block
-    const out = {
+    return send(res, 200, {
       success: data.success ?? false,
       ...BRAND,
-      tool,
+      tool_name: data.tool ?? tool,
       query: q,
       key,
       response_format: "json",
@@ -58,11 +65,9 @@ export default async function handler(req, res) {
       result_type: data.result_type || "json",
       duration_ms: data.duration_ms ?? (Date.now() - started),
       upstream_status: r.status
-    };
-
-    return res.status(r.status === 200 ? 200 : 200).json(out);
+    });
   } catch (e) {
-    return res.status(502).json({
+    return send(res, 502, {
       success: false,
       ...BRAND,
       tool,
