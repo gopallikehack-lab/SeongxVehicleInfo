@@ -1,14 +1,22 @@
+const BRAND = {
+  tool: "SeongXVehicleOsint",
+  developer: {
+    name: "Seong Je Gium",
+    telegram: "@SeongEra",
+    channel: "https://t.me/black_hats_Op",
+    owner: "https://t.me/SeongEra"
+  },
+  notice: "Provided for educational and research purposes only. Not for illegal use."
+};
+
 export default function handler(req, res) {
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("Content-Encoding", "identity");
+  res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Origin", "*");
-  res.status(200).json({
-    tool: "SeongXVehicleOsint",
-    developer: {
-      name: "Seong Je Gium",
-      telegram: "@SeongEra",
-      channel: "https://t.me/black_hats_Op",
-      owner: "https://t.me/SeongEra"
-    },
-    notice: "Provided for educational and research purposes only. Not for illegal use.",
+
+  res.status(200).send(JSON.stringify({
+    ...BRAND,
     endpoints: {
       lookup: {
         method: "GET",
@@ -22,5 +30,5 @@ export default function handler(req, res) {
       }
     },
     version: "1.0.0"
-  });
+  }, null, 2));
 }
