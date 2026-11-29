@@ -1,10 +1,9 @@
 {
-    "name": "seongxvehicleinfo",
-    "version": "1.0.0",
-    "description": "SeongxVehicleInfo API",
-    "private": true,
-    "type": "module",
-    "engines": {
-        "node": "22.x"
-    }
+  "name": "seongx-vehicle-osint",
+  "version": "1.0.0",
+  "description": "SeongXVehicleOsint - vehicle lookup API proxy",
+  "main": "api/lookup.js",
+  "scripts": { "dev": "vercel dev" },
+  "dependencies": {},
+  "engines": { "node": ">=18" }
 }
