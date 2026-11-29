@@ -1,74 +1,74 @@
-const branding = {
-    tool: "SeongxVehicleInfo",
-    developer: "Seong Je Gium",
+const UPSTREAM = "https://altaf-api-maker.base44.app/functions/lookup";
+
+const BRAND = {
+  tool: "SeongXVehicleOsint",
+  developer: {
+    name: "Seong Je Gium",
+    telegram: "@SeongEra",
     channel: "https://t.me/black_hats_Op",
     owner: "https://t.me/SeongEra"
+  },
+  notice: "Provided for educational and research purposes only. Not for illegal use."
 };
 
-const vehicles = [
-    {
-        manufacturer: "NISSAN",
-        model: "SUNNY",
-        variant: "1.5 XV",
-        fuel_type: "PETROL",
-        engine_capacity: "1498 cc",
-        body_type: "Motor Car (LMV)",
-        seats: 5
-    }
-];
+export default async function handler(req, res) {
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type,Authorization");
+  if (req.method === "OPTIONS") return res.status(204).end();
 
-export default function handler(req, res) {
-    function send(status, data) {
-        res.setHeader(
-            "Content-Type",
-            "application/json; charset=utf-8"
-        );
+  const { tool = "veh2num", key = "Demo", q } = req.query || {};
 
-        res.setHeader("Cache-Control", "no-store");
+  if (!q) {
+    return res.status(400).json({
+      success: false,
+      ...BRAND,
+      error: "missing query param: q",
+      example: "/lookup?tool=veh2num&key=Demo&q=DL9C0001"
+    });
+  }
 
-        return res.status(status).send(
-            JSON.stringify(data, null, 4)
-        );
-    }
+  const started = Date.now();
 
-    try {
-        const url = new URL(req.url, "http://localhost");
-        const q = url.searchParams.get("q")?.trim();
+  try {
+    const upstreamUrl = `${UPSTREAM}?tool=${encodeURIComponent(tool)}&key=${encodeURIComponent(key)}&q=${encodeURIComponent(q)}`;
+    const r = await fetch(upstreamUrl, {
+      headers: {
+        "User-Agent": "SeongXVehicleOsint/1.0",
+        "Accept": "application/json"
+      }
+    });
 
-        if (!q) {
-            return send(200, {
-                success: true,
-                status: "Online",
-                ...branding,
-                version: "1.0.0",
-                usage: "/?q=Nissan%20Sunny"
-            });
-        }
+    const text = await r.text();
+    let data;
+    try { data = JSON.parse(text); }
+    catch { data = { raw: text }; }
 
-        const start = Date.now();
+    // rewrap with your branding, drop Altaf's developer block
+    const out = {
+      success: data.success ?? false,
+      ...BRAND,
+      tool,
+      query: q,
+      key,
+      response_format: "json",
+      credits: data.credits || null,
+      file: data.file ?? null,
+      result: data.result || null,
+      result_type: data.result_type || "json",
+      duration_ms: data.duration_ms ?? (Date.now() - started),
+      upstream_status: r.status
+    };
 
-        const results = vehicles.filter(vehicle =>
-            `${vehicle.manufacturer} ${vehicle.model}`
-                .toLowerCase()
-                .includes(q.toLowerCase())
-        );
-
-        return send(results.length ? 200 : 404, {
-            ...branding,
-            success: results.length > 0,
-            response_format: "json",
-            result: {
-                vehicles: results
-            },
-            result_type: "json",
-            duration_ms: Date.now() - start
-        });
-
-    } catch {
-        return send(500, {
-            ...branding,
-            success: false,
-            error: "Internal server error"
-        });
-    }
+    return res.status(r.status === 200 ? 200 : 200).json(out);
+  } catch (e) {
+    return res.status(502).json({
+      success: false,
+      ...BRAND,
+      tool,
+      query: q,
+      error: "upstream_failure",
+      message: String(e).slice(0, 300)
+    });
+  }
 }
