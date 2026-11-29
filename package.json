@@ -1,0 +1,10 @@
+{
+    "name": "seongxvehicleinfo",
+    "version": "1.0.0",
+    "description": "SeongxVehicleInfo API",
+    "private": true,
+    "type": "module",
+    "engines": {
+        "node": "22.x"
+    }
+}
